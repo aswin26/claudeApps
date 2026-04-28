@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prompt Generator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #222536;
+      --border: #2e3148;
+      --accent: #6c63ff;
+      --accent-dim: #3d3880;
+      --accent-glow: rgba(108, 99, 255, 0.25);
+      --text: #e8e9f0;
+      --text-muted: #7a7f9a;
+      --green: #22c55e;
+      --radius: 12px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px 80px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #a78bfa, #6c63ff, #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      color: var(--text-muted);
+      margin-top: 8px;
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      width: 100%;
+      max-width: 760px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.97rem;
+      line-height: 1.6;
+      padding: 14px 16px;
+      resize: vertical;
+      min-height: 120px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    textarea::placeholder { color: var(--text-muted); }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      align-items: center;
+    }
+
+    .tone-select {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      padding: 10px 14px;
+      outline: none;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: border-color 0.2s;
+    }
+    .tone-select:focus { border-color: var(--accent); }
+
+    .btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 22px;
+      border-radius: 8px;
+      border: none;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      flex: 1;
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 24px 0;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .output-section { display: none; }
+    .output-section.visible { display: block; }
+
+    .output-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: rgba(34, 197, 94, 0.12);
+      color: var(--green);
+      border: 1px solid rgba(34, 197, 94, 0.25);
+      border-radius: 999px;
+      padding: 3px 10px;
+    }
+
+    .badge::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .copy-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 6px 14px;
+      font-size: 0.82rem;
+    }
+    .copy-btn:hover { color: var(--text); border-color: var(--accent); }
+    .copy-btn.copied { color: var(--green); border-color: var(--green); }
+
+    .output-box {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px 20px;
+      font-size: 0.93rem;
+      line-height: 1.75;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .type-chip {
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: var(--accent-dim);
+      color: #a78bfa;
+      border-radius: 999px;
+      padding: 2px 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .spinner {
+      display: none;
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .tips {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 12px;
+      text-align: center;
+    }
+    .tips kbd {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 0.78rem;
+      font-family: inherit;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Prompt Generator</h1>
+  <p>Turn a rough idea into a precise, well-structured prompt</p>
+</header>
+
+<div class="card">
+  <label for="input">Your basic prompt</label>
+  <textarea
+    id="input"
+    placeholder="e.g. write a function to sort a list  /  explain quantum entanglement  /  help me write an email to my team"
+    rows="5"
+  ></textarea>
+
+  <div class="input-row">
+    <select class="tone-select" id="tone" title="Output tone">
+      <option value="professional">Professional</option>
+      <option value="concise">Concise</option>
+      <option value="detailed">Detailed</option>
+      <option value="casual">Casual</option>
+      <option value="technical">Technical</option>
+    </select>
+    <button class="btn btn-primary" id="generateBtn" onclick="generate()">
+      <div class="spinner" id="spinner"></div>
+      <span id="btnLabel">Generate Prompt</span>
+    </button>
+  </div>
+
+  <p class="tips">Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to generate</p>
+
+  <div class="divider" id="divider" style="display:none">Enhanced Prompt</div>
+
+  <div class="output-section" id="outputSection">
+    <div class="output-header">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <label style="margin:0">Result</label>
+        <span class="badge">Enhanced</span>
+        <span class="type-chip" id="typeChip"></span>
+      </div>
+      <button class="btn copy-btn" id="copyBtn" onclick="copyResult()">Copy</button>
+    </div>
+    <div class="output-box" id="output"></div>
+  </div>
+</div>
+
+<script>
+  // ─── Task Detection ────────────────────────────────────────────────────────
+
+  const PATTERNS = [
+    { type: 'coding',      re: /\b(code|function|script|algorithm|program|implement|debug|fix|refactor|class|method|api|endpoint|build|develop|software|app|website|component|module|library)\b/ },
+    { type: 'analysis',    re: /\b(analyz|analys|review|evaluat|assess|compar|examin|critic|audit|investigat)\b/ },
+    { type: 'creative',    re: /\b(story|poem|fiction|narrative|novel|character|plot|creative|imagine|invent|song|lyric|screenplay)\b/ },
+    { type: 'explanation', re: /\b(explain|describe|what is|what are|how does|how do|teach|understand|definition|meaning|concept)\b/ },
+    { type: 'summary',     re: /\b(summariz|summar|brief|overview|tldr|condense|synopsis|digest)\b/ },
+    { type: 'writing',     re: /\b(email|letter|message|draft|essay|article|blog|report|proposal|memo|document|cover|resume|cv)\b/ },
+    { type: 'planning',    re: /\b(plan|strategy|roadmap|steps|how to|guide|process|checklist|schedule|agenda|outline)\b/ },
+    { type: 'data',        re: /\b(data|json|csv|sql|table|chart|graph|dataset|database|query|spreadsheet|excel)\b/ },
+    { type: 'math',        re: /\b(calculat|solve|equation|formula|proof|theorem|math|algebra|calculus|statistic|probability)\b/ },
+    { type: 'translation', re: /\b(translat|language|convert.*\blanguage\b|from \w+ to \w+)\b/ },
+  ];
+
+  function detectType(text) {
+    const t = text.toLowerCase();
+    for (const { type, re } of PATTERNS) {
+      if (re.test(t)) return type;
+    }
+    return 'general';
+  }
+
+  // ─── Prompt Templates ──────────────────────────────────────────────────────
+
+  const ROLES = {
+    coding:      'You are a senior software engineer with expertise in clean, efficient, and well-documented code.',
+    analysis:    'You are an expert analyst with strong critical thinking and structured reasoning skills.',
+    creative:    'You are an accomplished creative writer known for vivid, engaging, and original storytelling.',
+    explanation: 'You are a skilled educator who excels at making complex concepts clear and approachable.',
+    summary:     'You are a precise summarizer who distills information to its most essential points without losing nuance.',
+    writing:     'You are a professional writer and editor with expertise in clear, persuasive communication.',
+    planning:    'You are a strategic planning expert who creates actionable, well-structured plans.',
+    data:        'You are a data expert skilled in working with structured data, databases, and analytical tools.',
+    math:        'You are a mathematics expert who solves problems with rigorous, step-by-step reasoning.',
+    translation: 'You are a professional linguist and translator with deep cultural and contextual understanding.',
+    general:     'You are a highly knowledgeable assistant with broad expertise across many domains.',
+  };
+
+  const OUTPUT_FORMATS = {
+    coding: `Output format:
+- Provide the complete, working code
+- Include brief inline comments for non-obvious logic
+- After the code, add a short explanation of the approach and any important edge cases`,
+
+    analysis: `Output format:
+- Structure your response with clear headings
+- Support each point with specific evidence or reasoning
+- End with a concise summary of key findings`,
+
+    creative: `Output format:
+- Write the full creative piece with no preamble
+- Use vivid, specific details and strong sensory language
+- Maintain consistent tone and style throughout`,
+
+    explanation: `Output format:
+- Start with a simple one-sentence definition or answer
+- Build up complexity progressively
+- Use a concrete analogy or real-world example
+- End with a brief recap`,
+
+    summary: `Output format:
+- Lead with the single most important takeaway
+- Use bullet points for key supporting points
+- Keep it under 200 words unless instructed otherwise`,
+
+    writing: `Output format:
+- Provide the complete, polished document
+- Use appropriate tone and register for the context
+- Make it ready to use with minimal editing`,
+
+    planning: `Output format:
+- Use numbered steps or phases
+- Each step should include: what to do, why it matters, and any dependencies
+- Add a brief timeline estimate where applicable`,
+
+    data: `Output format:
+- Show the complete query, schema, or data structure
+- Include comments explaining key parts
+- Provide a sample output or explanation of the result`,
+
+    math: `Output format:
+- Show your reasoning step by step
+- Label each step clearly
+- State assumptions explicitly
+- Box or highlight the final answer`,
+
+    translation: `Output format:
+- Provide the translation
+- Note any cultural nuances, idioms, or phrases that don't translate directly
+- Offer alternative phrasings where the original is ambiguous`,
+
+    general: `Output format:
+- Structure your response clearly with headings if needed
+- Be specific and concrete — avoid vague generalities
+- Lead with the most important information`,
+  };
+
+  const CONSTRAINTS = {
+    coding:      'Avoid unnecessary complexity. Handle edge cases and invalid inputs. Do not include placeholder code — provide a complete, runnable solution.',
+    analysis:    'Be objective and evidence-based. Distinguish clearly between facts and interpretation. Avoid unsupported generalizations.',
+    creative:    'Show, don\'t tell. Avoid clichés. Every sentence should serve the story.',
+    explanation: 'Use plain language unless technical terms are necessary. If you use jargon, define it. Assume no prior knowledge unless told otherwise.',
+    summary:     'Do not add opinions or information not present in the source. Preserve the author\'s original intent.',
+    writing:     'Match the appropriate level of formality. Be concise — cut anything that doesn\'t add value.',
+    planning:    'Make each step concrete and actionable. Flag risks or blockers where relevant.',
+    data:        'Ensure the query/code is syntactically correct. Optimize for readability over cleverness.',
+    math:        'Double-check arithmetic. State if a problem has multiple solutions or no solution.',
+    translation: 'Prioritize meaning and naturalness over literal word-for-word translation.',
+    general:     'Be direct and accurate. If something is uncertain, say so rather than guessing.',
+  };
+
+  const TONE_INSTRUCTIONS = {
+    professional: 'Use a professional, authoritative tone.',
+    concise:      'Be as concise as possible. Omit all unnecessary words. Prioritize brevity.',
+    detailed:     'Be thorough and comprehensive. Include examples, edge cases, and nuance.',
+    casual:       'Use a friendly, conversational tone — approachable but still accurate.',
+    technical:    'Use precise technical language. Assume expert-level knowledge in the domain.',
+  };
+
+  // ─── Core Enhancement ──────────────────────────────────────────────────────
+
+  function enhance(rawPrompt, tone) {
+    const type = detectType(rawPrompt);
+    const role = ROLES[type];
+    const fmt  = OUTPUT_FORMATS[type];
+    const con  = CONSTRAINTS[type];
+    const tn   = TONE_INSTRUCTIONS[tone] || TONE_INSTRUCTIONS.professional;
+
+    // Capitalise and clean the original prompt
+    const task = rawPrompt.trim().replace(/^[a-z]/, c => c.toUpperCase()).replace(/\.?$/, '.');
+
+    const parts = [
+      `## Role\n${role}`,
+      `## Task\n${task}`,
+      `## Tone\n${tn}`,
+      `## ${fmt.startsWith('Output') ? '' : 'Output format\n'}${fmt}`,
+      `## Constraints\n${con}`,
+    ];
+
+    // Add step-by-step reasoning hint for complex types
+    if (['coding', 'analysis', 'math', 'planning'].includes(type)) {
+      parts.push('## Reasoning\nThink through this step by step before writing your final response. Identify edge cases or potential issues first.');
+    }
+
+    return { enhanced: parts.join('\n\n'), type };
+  }
+
+  // ─── UI Logic ──────────────────────────────────────────────────────────────
+
+  function generate() {
+    const input = document.getElementById('input').value.trim();
+    if (!input) {
+      document.getElementById('input').focus();
+      return;
+    }
+
+    const tone = document.getElementById('tone').value;
+    const btn  = document.getElementById('generateBtn');
+    const spinner = document.getElementById('spinner');
+    const label   = document.getElementById('btnLabel');
+
+    btn.disabled = true;
+    spinner.style.display = 'block';
+    label.textContent = 'Generating…';
+
+    // Slight delay for perceived processing feel
+    setTimeout(() => {
+      const { enhanced, type } = enhance(input, tone);
+
+      document.getElementById('output').textContent = enhanced;
+      document.getElementById('typeChip').textContent = type;
+      document.getElementById('divider').style.display = '';
+      document.getElementById('outputSection').classList.add('visible');
+
+      // Reset copy button
+      const copyBtn = document.getElementById('copyBtn');
+      copyBtn.textContent = 'Copy';
+      copyBtn.classList.remove('copied');
+
+      btn.disabled = false;
+      spinner.style.display = 'none';
+      label.textContent = 'Generate Prompt';
+
+      // Scroll to output smoothly
+      document.getElementById('outputSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 380);
+  }
+
+  function copyResult() {
+    const text = document.getElementById('output').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = 'Copy';
+        btn.classList.remove('copied');
+      }, 2000);
+    });
+  }
+
+  // Keyboard shortcut: Ctrl+Enter
+  document.getElementById('input').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      generate();
+    }
+  });
+</script>
+</body>
+</html>
